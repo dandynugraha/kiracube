@@ -1,26 +1,170 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  /* Palet KIRA — diturunkan dari logo tim */
+  --color-ungu: #800080;
+  --color-ungu-deep: #5c005c;
+  --color-ungu-soft: #f5e6f5;
+  --color-teal: #008080;
+  --color-teal-deep: #005f5f;
+  --color-teal-soft: #e0f1f1;
+  --color-navy: #274482;
+  --color-navy-soft: #e8edf8;
+  --color-olive: #555548;
+  --color-ink: #2b2733;
+  --color-muted: #7a7284;
+  --color-ground: #faf7fa;
+  --color-surface: #ffffff;
+  --color-line: #e9e1ea;
+  --color-code-bg: #1d1a26;
+  --color-code-bg2: #141220;
+  --color-out-bg: #0f2418;
+  --color-success: #1e9e5a;
+  --color-success-soft: #e2f5ea;
+  --color-warn: #d98e04;
+  --color-warn-soft: #fdeed2;
+  --color-danger: #d64550;
+
+  --font-display: var(--font-baloo), ui-rounded, system-ui, sans-serif;
+  --font-body: var(--font-nunito), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), Consolas, monospace;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html,
+body {
+  background: var(--color-ground);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  min-height: 100dvh;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+/* Komponen dasar biar konsisten di semua halaman */
+.kira-card {
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-line);
+  border-radius: 20px;
+  box-shadow: 0 10px 24px rgba(76, 34, 92, 0.08);
+}
+
+.kira-btn {
+  font-family: var(--font-display);
+  font-weight: 700;
+  border-radius: 14px;
+  padding: 12px 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.1s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+  cursor: pointer;
+  user-select: none;
+}
+.kira-btn:active {
+  transform: scale(0.97);
+}
+.kira-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.kira-btn-ungu {
+  background: var(--color-ungu);
+  color: #fff;
+  box-shadow: 0 5px 14px rgba(128, 0, 128, 0.35);
+}
+.kira-btn-teal {
+  background: var(--color-teal);
+  color: #fff;
+  box-shadow: 0 5px 14px rgba(0, 128, 128, 0.35);
+}
+.kira-btn-ghost {
+  background: #f3edf4;
+  color: #6b5f70;
+}
+
+.kira-pill {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+@keyframes kira-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
   }
 }
+.animate-pop {
+  animation: kira-pop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes kira-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.animate-caret {
+  animation: kira-blink 1s steps(1) infinite;
+}
+
+@keyframes kira-confetti-fall {
+  from {
+    transform: translateY(-30px) rotate(0deg);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(105vh) rotate(540deg);
+    opacity: 0.5;
+  }
+}
+.animate-confetti {
+  animation: kira-confetti-fall 2.8s ease-in forwards;
+}
+
+@keyframes kira-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--tilt, 0deg));
+  }
+  50% {
+    transform: translateY(-9px) rotate(var(--tilt, 0deg));
+  }
+}
+.animate-float {
+  animation: kira-float 3.6s ease-in-out infinite;
+}
+
+@keyframes kira-sweep {
+  0%,
+  100% {
+    top: 6%;
+  }
+  50% {
+    top: 90%;
+  }
+}
+.animate-scanline {
+  animation: kira-sweep 2.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop,
+  .animate-caret,
+  .animate-confetti,
+  .animate-scanline,
+  .animate-float {
+    animation: none;
+  }
 }
