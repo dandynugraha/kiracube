@@ -1,7 +1,7 @@
 "use client";
 
-// Mode Guru — buat kelas, dashboard, detail (ranking, analytics, assign, timer,
-// export CSV, QR join, tutup kelas). Siapa pun bisa jadi guru.
+// Mode guru — buat kelas, dashboard, detail (ranking, analitik, assign,
+// timer, export CSV, QR join, tutup kelas).
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -19,10 +19,9 @@ import {
 import { useUserStore, type KiraClass } from "@/store/useUserStore";
 import { BASE_PATH } from "@/lib/assets";
 import AppBar from "@/components/ui/AppBar";
+import Icon from "@/components/ui/Icon";
 
-function fmtAvg(n: number): string {
-  return (Math.round(n * 10) / 10).toFixed(1);
-}
+const fmtAvg = (n: number) => (Math.round(n * 10) / 10).toFixed(1);
 
 export default function TeacherPage() {
   const router = useRouter();
@@ -45,17 +44,14 @@ export default function TeacherPage() {
   }, [user]);
 
   useEffect(() => {
-    void Promise.resolve().then(reload); // async boundary — hindari setState sinkron di effect
+    void Promise.resolve().then(reload);
   }, [reload]);
 
-  // muat detail + QR saat kelas dipilih
   useEffect(() => {
     if (!detail) return;
     classMemberProgress(detail.id).then(setMembers).catch(() => setMembers([]));
     const joinUrl = `${window.location.origin}${BASE_PATH}/join-class/?code=${detail.code}`;
-    QRCode.toDataURL(joinUrl, { width: 260, margin: 1, color: { dark: "#2B2733" } }).then(
-      setQrUrl
-    );
+    QRCode.toDataURL(joinUrl, { width: 260, margin: 1, color: { dark: "#101014" } }).then(setQrUrl);
   }, [detail]);
 
   const submitCreate = async () => {
@@ -65,7 +61,7 @@ export default function TeacherPage() {
     setCreating(false);
     setShowCreate(false);
     setForm({ name: "", teacher: "", school: "" });
-    notify(`🎉 Kelas ${cls.name} dibuat! Kode: ${cls.code}`);
+    notify(`Kelas ${cls.name} dibuat. Kode: ${cls.code}`);
     await reload();
     setDetail(cls);
   };
@@ -88,7 +84,6 @@ export default function TeacherPage() {
     a.click();
   };
 
-  // analytics per konsep
   const analytics = (() => {
     if (!members.length) return null;
     const avg: { face: FaceKey; avg: number }[] = LEVEL_ORDER.map((face) => ({
@@ -105,119 +100,119 @@ export default function TeacherPage() {
   if (!user) {
     return (
       <main className="flex flex-1 flex-col bg-ground">
-        <AppBar title="👨‍🏫 Mode Guru" onBack={() => router.push("/home")} />
+        <AppBar title="Mode guru" onBack={() => router.push("/home")} />
         <div className="flex flex-1 flex-col items-center justify-center gap-3 px-8 text-center">
-          <p className="text-5xl">🔐</p>
-          <p className="text-sm font-semibold text-muted">
-            Login dulu untuk membuat kelas dan memonitor siswa.
+          <span className="grid h-16 w-16 place-items-center rounded-full bg-fillgray text-tertiary">
+            <Icon name="lock" className="h-8 w-8" />
+          </span>
+          <p className="text-[14px] leading-relaxed text-secondary">
+            Masuk dulu untuk membuat kelas dan memantau progres siswa.
           </p>
-          <Link href="/login" className="kira-btn kira-btn-ungu">
-            Login dengan Google →
+          <Link href="/login" className="btn btn-primary">
+            Masuk dengan email
           </Link>
         </div>
       </main>
     );
   }
 
-  // ---------- DETAIL KELAS ----------
+  // ---------- DETAIL ----------
   if (detail) {
     const doneCount = members.filter((m) => m.allDone).length;
     const startedCount = members.filter((m) => m.started && !m.allDone).length;
     const notStarted = members.length - doneCount - startedCount;
     return (
-      <main className="flex flex-1 flex-col bg-ground pb-6">
+      <main className="flex flex-1 flex-col bg-ground pb-8">
         <AppBar
-          title={`📚 ${detail.name}`}
-          pill={`kode ${detail.code}`}
+          title={detail.name}
+          right={<span className="tag bg-accent-soft font-[family-name:var(--font-mono)] text-accent">{detail.code}</span>}
           onBack={() => setDetail(null)}
         />
-        <div className="flex flex-col gap-2.5 px-4">
+        <div className="flex flex-col gap-3 px-4">
           <div className="flex gap-2">
-            <span className="kira-pill bg-success-soft text-[#135F38]">✅ {doneCount} selesai</span>
-            <span className="kira-pill bg-teal-soft text-teal-deep">🔄 {startedCount} proses</span>
-            <span className="kira-pill bg-warn-soft text-[#8A5C00]">❌ {notStarted} belum</span>
+            <span className="tag bg-green-soft text-green">{doneCount} selesai</span>
+            <span className="tag bg-teal-soft text-teal">{startedCount} proses</span>
+            <span className="tag bg-amber-soft text-amber">{notStarted} belum</span>
           </div>
 
           {/* QR join */}
-          <div className="kira-card flex items-center gap-3 p-3.5">
+          <div className="card flex items-center gap-4 p-4">
             {qrUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={qrUrl} alt={`QR join kelas kode ${detail.code}`} className="h-24 w-24 rounded-lg" />
+              <img src={qrUrl} alt={`QR kelas ${detail.code}`} className="h-24 w-24 rounded-lg" />
             )}
-            <div className="flex flex-col gap-1.5">
-              <p className="text-[11px] font-semibold text-muted">
-                Siswa scan QR ini (atau ketik kode <b className="text-ungu">{detail.code}</b>) untuk join.
+            <div className="flex flex-1 flex-col gap-2">
+              <p className="text-[13px] leading-snug text-secondary">
+                Siswa scan QR ini atau ketik kode{" "}
+                <span className="font-[family-name:var(--font-mono)] font-semibold text-accent">
+                  {detail.code}
+                </span>
               </p>
               <button
                 onClick={() => {
                   navigator.clipboard.writeText(
-                    `Join kelas ${detail.name} di KIRA! Kode: ${detail.code} — ${window.location.origin}${BASE_PATH}/join-class/?code=${detail.code}`
+                    `Gabung kelas ${detail.name} di KIRA. Kode: ${detail.code} — ${window.location.origin}${BASE_PATH}/join-class/?code=${detail.code}`
                   );
-                  notify("📋 Link join tersalin!");
+                  notify("Link join tersalin.");
                 }}
-                className="kira-pill w-fit bg-ungu-soft text-ungu"
+                className="btn btn-secondary w-fit px-4 py-2 text-[13px]"
               >
-                📋 Copy link join
+                Salin link join
               </button>
             </div>
           </div>
 
           {/* Ranking */}
-          <div className="kira-card flex flex-col gap-2 p-4">
-            <span className="font-[family-name:var(--font-display)] text-xs font-extrabold tracking-wide text-teal-deep">
-              🏆 RANKING KELAS ({members.length} siswa)
-            </span>
+          <div className="card">
+            <p className="px-4 pb-1 pt-3.5 text-[11px] font-semibold uppercase tracking-wide text-teal">
+              Ranking kelas · {members.length} siswa
+            </p>
             {members.length === 0 && (
-              <p className="text-xs text-muted">Belum ada siswa — bagikan kode kelasnya!</p>
+              <p className="px-4 pb-4 pt-1 text-[13px] text-secondary">
+                Belum ada siswa — bagikan kode kelasnya.
+              </p>
             )}
             {members.map((m, i) => (
-              <div key={m.userId} className="flex items-center gap-2">
-                <span
-                  className="grid h-6 w-6 flex-none place-items-center rounded-lg font-[family-name:var(--font-display)] text-xs font-extrabold"
-                  style={{
-                    background: i === 0 ? "#FDEED2" : "#F3EDF4",
-                    color: i === 0 ? "#A86E00" : "#7A7284",
-                  }}
-                >
+              <div key={m.userId} className="list-row">
+                <span className={`w-6 text-[14px] font-bold ${i === 0 ? "text-amber" : "text-secondary"}`}>
                   {i + 1}
                 </span>
-                <span className="flex-1 truncate text-xs font-bold text-ink">{m.name}</span>
-                <span className="font-[family-name:var(--font-display)] text-[11px] font-bold text-warn">
-                  ⭐ {m.stars}/18
+                <span className="flex-1 truncate text-[14px] font-medium text-label">{m.name}</span>
+                <span className="flex items-center gap-1 text-[13px] font-semibold text-amber">
+                  <Icon name="star" filled className="h-3.5 w-3.5" />
+                  {m.stars}/18
                 </span>
-                <span className="text-[10px] font-semibold text-muted">
-                  {m.allDone ? "✅ selesai" : m.started ? `L${m.level}` : "belum mulai"}
+                <span className="w-16 text-right text-[12px] text-secondary">
+                  {m.allDone ? "selesai" : m.started ? `level ${m.level}` : "belum"}
                 </span>
               </div>
             ))}
           </div>
 
-          {/* Analytics */}
+          {/* Analitik */}
           {analytics && (
-            <div className="kira-card flex flex-col gap-1.5 p-4">
-              <span className="font-[family-name:var(--font-display)] text-xs font-extrabold tracking-wide text-teal-deep">
-                📊 ANALYTICS
-              </span>
-              <p className="text-xs font-semibold text-ink">
-                • Paling susah: <b>{FACES[analytics.hardest.face].label}</b> (rata-rata ⭐
-                {fmtAvg(analytics.hardest.avg)})
-              </p>
-              <p className="text-xs font-semibold text-ink">
-                • Paling gampang: <b>{FACES[analytics.easiest.face].label}</b> (rata-rata ⭐
-                {fmtAvg(analytics.easiest.avg)})
-              </p>
-              <p className="text-xs font-semibold text-ink">
-                • Rata-rata kelas: ⭐{fmtAvg(analytics.overall)}/3 per konsep
-              </p>
+            <div className="card p-4">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-teal">Analitik</p>
+              <div className="mt-2 flex flex-col gap-1.5 text-[13.5px] text-label">
+                <p>
+                  Paling sulit: <b>{FACES[analytics.hardest.face].label}</b> (rata-rata{" "}
+                  {fmtAvg(analytics.hardest.avg)} bintang)
+                </p>
+                <p>
+                  Paling mudah: <b>{FACES[analytics.easiest.face].label}</b> (rata-rata{" "}
+                  {fmtAvg(analytics.easiest.avg)} bintang)
+                </p>
+                <p>Rata-rata kelas: {fmtAvg(analytics.overall)} dari 3 per konsep</p>
+              </div>
             </div>
           )}
 
           {/* Assign level */}
-          <div className="kira-card flex flex-col gap-2 p-4">
-            <span className="font-[family-name:var(--font-display)] text-xs font-extrabold tracking-wide text-teal-deep">
-              📋 ASSIGN LEVEL
-            </span>
-            <div className="flex gap-1.5">
+          <div className="card p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-teal">
+              Assign level
+            </p>
+            <div className="mt-2.5 flex gap-1.5">
               {LEVEL_ORDER.map((f, i) => (
                 <button
                   key={f}
@@ -225,12 +220,12 @@ export default function TeacherPage() {
                     const lv = detail.assignedLevel === i + 1 ? null : i + 1;
                     await assignLevel(detail.id, lv);
                     setDetail({ ...detail, assignedLevel: lv });
-                    notify(lv ? `📢 Level ${lv} di-assign ke semua siswa` : "Assignment dihapus");
+                    notify(lv ? `Level ${lv} di-assign ke semua siswa.` : "Assignment dihapus.");
                   }}
-                  className={`grid h-10 flex-1 place-items-center rounded-xl font-[family-name:var(--font-display)] text-sm font-extrabold ${
+                  className={`grid h-10 flex-1 place-items-center rounded-xl text-[15px] font-bold ${
                     detail.assignedLevel === i + 1
-                      ? "bg-ungu text-white shadow-lg"
-                      : "bg-[#F3EDF4] text-muted"
+                      ? "bg-accent text-white"
+                      : "bg-fillgray text-secondary"
                   }`}
                 >
                   {i + 1}
@@ -238,19 +233,19 @@ export default function TeacherPage() {
               ))}
             </div>
             {detail.assignedLevel && (
-              <p className="text-[10.5px] font-semibold text-muted">
+              <p className="mt-2 text-[12px] text-secondary">
                 Aktif: Level {detail.assignedLevel} —{" "}
-                {FACES[LEVEL_ORDER[detail.assignedLevel - 1]].label} (tap lagi untuk batal)
+                {FACES[LEVEL_ORDER[detail.assignedLevel - 1]].label}. Ketuk lagi untuk batal.
               </p>
             )}
           </div>
 
           {/* Timer */}
-          <div className="kira-card flex flex-col gap-2 p-4">
-            <span className="font-[family-name:var(--font-display)] text-xs font-extrabold tracking-wide text-teal-deep">
-              ⏱ SET TIMER PENGERJAAN
-            </span>
-            <div className="flex gap-2">
+          <div className="card p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-teal">
+              Timer pengerjaan
+            </p>
+            <div className="mt-2.5 flex gap-2">
               {[15, 30, 60].map((m) => (
                 <button
                   key={m}
@@ -262,10 +257,10 @@ export default function TeacherPage() {
                       timerMinutes: val,
                       timerStartedAt: val ? new Date().toISOString() : null,
                     });
-                    notify(val ? `⏱ Timer ${val} menit dimulai!` : "Timer dihentikan");
+                    notify(val ? `Timer ${val} menit dimulai.` : "Timer dihentikan.");
                   }}
-                  className={`kira-btn flex-1 py-2 text-xs ${
-                    detail.timerMinutes === m ? "kira-btn-teal" : "kira-btn-ghost"
+                  className={`btn flex-1 py-2.5 text-[14px] ${
+                    detail.timerMinutes === m ? "btn-teal" : "btn-secondary"
                   }`}
                 >
                   {m} menit
@@ -275,8 +270,9 @@ export default function TeacherPage() {
           </div>
 
           <div className="flex gap-2">
-            <button onClick={exportCSV} className="kira-btn kira-btn-ghost flex-1 text-[13px]">
-              📥 Export CSV
+            <button onClick={exportCSV} className="btn btn-secondary flex-1 gap-1.5 text-[14px]">
+              <Icon name="download" className="h-4 w-4" />
+              Export CSV
             </button>
             <button
               onClick={async () => {
@@ -286,9 +282,9 @@ export default function TeacherPage() {
                   reload();
                 }
               }}
-              className="kira-btn flex-1 bg-[#FCE9EA] text-[13px] text-[#B03540]"
+              className="btn flex-1 bg-red-soft text-[14px] text-red"
             >
-              🗑 Tutup Kelas
+              Tutup kelas
             </button>
           </div>
         </div>
@@ -298,43 +294,46 @@ export default function TeacherPage() {
 
   // ---------- DASHBOARD ----------
   return (
-    <main className="flex flex-1 flex-col bg-ground pb-6">
-      <AppBar title="👨‍🏫 Dashboard Guru" onBack={() => router.push("/home")} />
-      <div className="flex flex-col gap-2.5 px-4">
-        {loading && <p className="text-center text-xs text-muted">Memuat kelas…</p>}
+    <main className="flex flex-1 flex-col bg-ground pb-8">
+      <AppBar title="Mode guru" onBack={() => router.push("/home")} />
+      <div className="flex flex-col gap-3 px-4">
+        {loading && <p className="text-center text-[13px] text-secondary">Memuat kelas…</p>}
         {!loading && classes.length === 0 && !showCreate && (
-          <div className="kira-card flex flex-col items-center gap-2 p-6 text-center">
-            <p className="text-3xl">📚</p>
-            <p className="text-sm font-semibold text-muted">
-              Belum ada kelas. Buat kelas pertamamu dan bagikan kodenya ke siswa!
+          <div className="card flex flex-col items-center gap-2.5 p-6 text-center">
+            <span className="grid h-14 w-14 place-items-center rounded-full bg-fillgray text-tertiary">
+              <Icon name="book" className="h-7 w-7" />
+            </span>
+            <p className="text-[14px] leading-relaxed text-secondary">
+              Belum ada kelas. Buat kelas pertamamu dan bagikan kodenya ke siswa.
             </p>
           </div>
         )}
         {classes.map((c) => (
-          <button key={c.id} onClick={() => setDetail(c)} className="kira-card flex flex-col gap-1 p-4 text-left">
-            <div className="flex items-center gap-2">
-              <span className="flex-1 font-[family-name:var(--font-display)] text-[15px] font-bold text-ink">
-                📚 {c.name}
-              </span>
-              <span className="kira-pill bg-ungu-soft text-ungu">kode {c.code}</span>
-            </div>
-            <span className="text-xs text-muted">
-              👨‍🏫 {c.teacherName}
-              {c.school && ` · 🏫 ${c.school}`}
+          <button key={c.id} onClick={() => setDetail(c)} className="card flex items-center gap-3 p-4 text-left">
+            <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-accent-soft text-accent">
+              <Icon name="book" className="h-6 w-6" />
             </span>
-            <span className="text-[11px] font-bold text-teal-deep">📊 Tap untuk lihat detail →</span>
+            <span className="flex-1">
+              <span className="block text-[16px] font-semibold text-label">{c.name}</span>
+              <span className="text-[12.5px] text-secondary">
+                {c.teacherName}
+                {c.school && ` · ${c.school}`}
+              </span>
+            </span>
+            <span className="tag bg-fillgray font-[family-name:var(--font-mono)] text-secondary">
+              {c.code}
+            </span>
+            <Icon name="chevronRight" className="h-4 w-4 flex-none text-tertiary" />
           </button>
         ))}
 
         {showCreate ? (
-          <div className="kira-card flex flex-col gap-2.5 p-4">
-            <span className="font-[family-name:var(--font-display)] text-sm font-bold text-ink">
-              ＋ Buat Kelas Baru
-            </span>
+          <div className="card flex flex-col gap-2.5 p-4">
+            <p className="text-[16px] font-semibold text-label">Buat kelas baru</p>
             {(
               [
-                ["name", "Nama kelas (mis. Python Kelas 7A)"],
-                ["teacher", "Nama guru (mis. Pak Wisnu)"],
+                ["name", "Nama kelas — mis. Python Kelas 7A"],
+                ["teacher", "Nama guru — mis. Pak Wisnu"],
                 ["school", "Sekolah (opsional)"],
               ] as const
             ).map(([key, ph]) => (
@@ -343,25 +342,25 @@ export default function TeacherPage() {
                 value={form[key]}
                 onChange={(e) => setForm({ ...form, [key]: e.target.value })}
                 placeholder={ph}
-                className="rounded-xl border-[1.5px] border-line bg-surface px-3.5 py-2.5 text-sm font-semibold outline-none focus:border-ungu"
+                className="rounded-xl border border-black/8 bg-ground px-3.5 py-3 text-[15px] outline-none placeholder:text-tertiary focus:border-accent"
               />
             ))}
             <div className="flex gap-2">
-              <button onClick={() => setShowCreate(false)} className="kira-btn kira-btn-ghost flex-1 py-2.5 text-xs">
+              <button onClick={() => setShowCreate(false)} className="btn btn-secondary flex-1 py-2.5 text-[14px]">
                 Batal
               </button>
               <button
                 onClick={submitCreate}
                 disabled={creating || !form.name || !form.teacher}
-                className="kira-btn kira-btn-teal flex-[2] py-2.5 text-xs"
+                className="btn btn-teal flex-[2] py-2.5 text-[14px]"
               >
-                {creating ? "Membuat…" : "Buat Kelas ✓"}
+                {creating ? "Membuat…" : "Buat kelas"}
               </button>
             </div>
           </div>
         ) : (
-          <button onClick={() => setShowCreate(true)} className="kira-btn kira-btn-ungu w-full">
-            ＋ Buat Kelas Baru
+          <button onClick={() => setShowCreate(true)} className="btn btn-primary w-full">
+            Buat kelas baru
           </button>
         )}
       </div>

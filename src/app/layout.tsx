@@ -1,25 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Baloo_2, Nunito, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { asset } from "@/lib/assets";
 import AppProviders from "@/components/providers/AppProviders";
 
-const baloo = Baloo_2({
-  variable: "--font-baloo",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const nunito = Nunito({
-  variable: "--font-nunito",
-  subsets: ["latin"],
-  weight: ["400", "600", "700", "800"],
-});
-
 const jetbrains = JetBrains_Mono({
   variable: "--font-jetbrains",
   subsets: ["latin"],
-  weight: ["400", "700"],
+  weight: ["400", "500", "700"],
 });
 
 export const metadata: Metadata = {
@@ -34,9 +22,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#800080",
+  themeColor: "#F2F2F7",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -45,10 +34,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="id"
-      className={`${baloo.variable} ${nunito.variable} ${jetbrains.variable} h-full antialiased`}
-    >
+    <html lang="id" className={`${jetbrains.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         <AppProviders>
           <div className="mx-auto w-full max-w-md flex-1 flex flex-col relative">

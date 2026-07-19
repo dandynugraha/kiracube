@@ -1,40 +1,40 @@
 "use client";
 
+// Nav bar ala iOS: tombol back chevron + judul tengah + aksi kanan opsional.
 import { useRouter } from "next/navigation";
+import Icon from "./Icon";
 
 export default function AppBar({
   title,
-  pill,
-  pillClass = "bg-ungu-soft text-ungu",
+  right,
   onBack,
   dark = false,
 }: {
   title: React.ReactNode;
-  pill?: string;
-  pillClass?: string;
+  right?: React.ReactNode;
   onBack?: () => void;
   dark?: boolean;
 }) {
   const router = useRouter();
   return (
-    <div className="flex items-center gap-2.5 px-4 pb-2.5 pt-4">
+    <div className="flex h-12 items-center px-2 pt-3">
       <button
         onClick={onBack ?? (() => router.back())}
         aria-label="Kembali"
-        className={`grid h-8 w-8 place-items-center rounded-lg font-[family-name:var(--font-display)] font-bold ${
-          dark ? "bg-white/10 text-white" : "bg-[#F1EAF2] text-ungu"
+        className={`flex h-10 w-10 items-center justify-center ${
+          dark ? "text-white" : "text-accent"
         }`}
       >
-        ‹
+        <Icon name="chevronLeft" className="h-6 w-6" strokeWidth={2.2} />
       </button>
       <h1
-        className={`flex-1 font-[family-name:var(--font-display)] text-base font-bold ${
-          dark ? "text-white" : "text-ink"
+        className={`flex-1 truncate text-center text-[17px] font-semibold ${
+          dark ? "text-white" : "text-label"
         }`}
       >
         {title}
       </h1>
-      {pill && <span className={`kira-pill ${pillClass}`}>{pill}</span>}
+      <div className="flex h-10 min-w-10 items-center justify-end pr-1">{right}</div>
     </div>
   );
 }

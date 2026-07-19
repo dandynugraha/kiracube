@@ -1,14 +1,15 @@
 "use client";
 
-// Auth callback client-side (GitHub Pages tidak punya API route).
-// supabase-js (detectSessionInUrl) menukar code PKCE otomatis saat client dibuat.
+// Rute callback lama (dipertahankan untuk kompatibilitas link).
+// Login kini memakai kode email — halaman ini hanya meneruskan sesi bila ada.
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabase } from "@/lib/supabase";
+import Icon from "@/components/ui/Icon";
 
 export default function AuthCallbackPage() {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const sb = getSupabase();
@@ -19,9 +20,9 @@ export default function AuthCallbackPage() {
       if (data.session) {
         clearInterval(timer);
         router.replace("/home");
-      } else if (tries > 20) {
+      } else if (tries > 12) {
         clearInterval(timer);
-        setError("Login gagal atau dibatalkan. Coba lagi ya.");
+        setFailed(true);
       }
     }, 400);
     return () => clearInterval(timer);
@@ -29,20 +30,22 @@ export default function AuthCallbackPage() {
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-3 bg-ground px-8 text-center">
-      {error ? (
+      {failed ? (
         <>
-          <p className="text-4xl">😅</p>
-          <p className="text-sm font-semibold text-ink">{error}</p>
-          <button onClick={() => router.replace("/login")} className="kira-btn kira-btn-ungu">
-            Kembali ke Login
+          <span className="grid h-14 w-14 place-items-center rounded-full bg-fillgray text-tertiary">
+            <Icon name="lock" className="h-7 w-7" />
+          </span>
+          <p className="text-[14px] font-medium text-label">Sesi tidak ditemukan.</p>
+          <button onClick={() => router.replace("/login")} className="btn btn-primary">
+            Ke halaman masuk
           </button>
         </>
       ) : (
         <>
-          <p className="animate-pop text-4xl">🔐</p>
-          <p className="font-[family-name:var(--font-display)] text-sm font-bold text-ink">
-            Menyelesaikan login…
-          </p>
+          <span className="animate-pulse-soft grid h-14 w-14 place-items-center rounded-full bg-accent-soft text-accent">
+            <Icon name="lock" className="h-7 w-7" />
+          </span>
+          <p className="text-[14px] font-medium text-secondary">Menyelesaikan masuk…</p>
         </>
       )}
     </main>

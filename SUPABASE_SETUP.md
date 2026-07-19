@@ -19,50 +19,46 @@
 
 ---
 
-## LANGKAH 2 — Setup Google OAuth
+## LANGKAH 2 — Auth Email (kode OTP)
 
-### 2a. Buat OAuth Client di Google Cloud
+> Login KIRA sekarang memakai **kode 6 digit via email** — tanpa password, tanpa Google Cloud, tanpa redirect URL. Jauh lebih simpel dan aman untuk GitHub Pages.
 
-1. Buka [console.cloud.google.com](https://console.cloud.google.com)
-2. Buat project baru (nama bebas, mis. "KIRA") — atau pakai project yang ada
-3. Menu ☰ → **APIs & Services** → **OAuth consent screen**
-   - User Type: **External** → Create
-   - App name: `KIRA`, isi email support & developer → Save
-   - Scopes & Test users: langsung **Save and Continue** saja
-   - Terakhir, di halaman consent screen klik **Publish App** (supaya semua akun Google bisa login, bukan cuma test user)
-4. Menu **APIs & Services** → **Credentials** → **+ Create Credentials** → **OAuth client ID**
-   - Application type: **Web application**
-   - Name: `KIRA Web`
-   - **Authorized JavaScript origins** — tambahkan DUA:
-     ```
-     http://localhost:3000
-     https://dandynugraha.github.io
-     ```
-   - **Authorized redirect URIs** — tambahkan SATU (ini punya Supabase, bukan punya app):
-     ```
-     https://zyqgmqqbknvsmbdjpspx.supabase.co/auth/v1/callback
-     ```
-   - Klik **Create** → catat **Client ID** dan **Client Secret**
+**Hampir tidak ada yang perlu di-setup** — Email provider aktif secara default di Supabase. Cukup cek dua hal:
 
-### 2b. Aktifkan Google Provider di Supabase
+1. Dashboard → **Authentication** → **Sign In / Providers** → pastikan **Email** = Enabled
+2. Di provider Email, **matikan** opsi "Confirm email" kalau aktif (biar OTP langsung memverifikasi tanpa email konfirmasi kedua)
 
-1. Dashboard Supabase → **Authentication** → **Sign In / Providers** (atau "Providers")
-2. Cari **Google** → toggle **Enable**
-3. Paste **Client ID** dan **Client Secret** dari langkah 2a
+### Ubah template email jadi kode OTP (penting!)
+
+Secara default Supabase mengirim *magic link*. Supaya user menerima **kode angka**:
+
+1. Dashboard → **Authentication** → **Emails** (atau "Email Templates")
+2. Pilih template **Magic Link**
+3. Ganti isi body-nya supaya menampilkan kode, contoh:
+   ```html
+   <h2>Kode masuk KIRA kamu</h2>
+   <p>Masukkan kode ini di aplikasi:</p>
+   <h1>{{ .Token }}</h1>
+   <p>Kode berlaku 1 jam. Abaikan email ini jika kamu tidak meminta kode.</p>
+   ```
+   Kuncinya: pakai `{{ .Token }}` (kode 6 digit) — bukan `{{ .ConfirmationURL }}`.
 4. **Save**
 
-### 2c. Set Redirect URLs di Supabase
+### Catatan rate limit
 
-1. Masih di **Authentication** → **URL Configuration**
-2. **Site URL**: `https://dandynugraha.github.io/kiracube`
-3. **Redirect URLs** — tambahkan SEMUA ini (satu per baris):
-   ```
-   http://localhost:3000/auth/callback/
-   http://localhost:3000/**
-   https://dandynugraha.github.io/kiracube/auth/callback/
-   https://dandynugraha.github.io/kiracube/**
-   ```
-4. **Save**
+Email bawaan Supabase dibatasi (±2-4 email/jam) — cukup untuk testing.
+Untuk dipakai satu kelas beneran, pasang SMTP sendiri (gratis via [Resend](https://resend.com)/Gmail):
+**Project Settings** → **Auth** → **SMTP Settings** → isi kredensial SMTP → rate limit naik sesuai provider-mu.
+
+<details>
+<summary>(Opsional) Tetap mau tambah Login Google nanti?</summary>
+
+Aplikasi sudah kompatibel. Langkahnya: buat OAuth Client di Google Cloud Console
+(redirect URI: `https://zyqgmqqbknvsmbdjpspx.supabase.co/auth/v1/callback`), enable provider
+Google di Supabase, lalu tambah tombolnya kembali di `src/app/login/page.tsx` dengan
+`supabase.auth.signInWithOAuth({ provider: "google" })` + set Redirect URLs di
+Authentication → URL Configuration.
+</details>
 
 ---
 

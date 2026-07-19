@@ -1,9 +1,10 @@
 "use client";
 
-// Banner notifikasi in-app (auto-dismiss 5 detik).
+// Banner notifikasi in-app ala iOS (auto-dismiss 5 detik).
 import { useEffect } from "react";
 import Link from "next/link";
 import { useUserStore } from "@/store/useUserStore";
+import Icon from "@/components/ui/Icon";
 
 export default function NotificationHost() {
   const banner = useUserStore((s) => s.banner);
@@ -18,8 +19,11 @@ export default function NotificationHost() {
   if (!banner) return null;
 
   const inner = (
-    <div className="animate-pop pointer-events-auto mx-auto flex max-w-sm items-center gap-2.5 rounded-2xl border border-white/20 bg-[#2B2733]/95 px-4 py-3 text-white shadow-2xl backdrop-blur">
-      <span className="flex-1 text-xs font-bold">{banner.text}</span>
+    <div className="animate-rise pointer-events-auto mx-auto flex max-w-sm items-center gap-3 rounded-2xl border border-black/10 bg-surface/95 px-4 py-3 shadow-[0_10px_32px_rgba(0,0,0,0.16)] backdrop-blur">
+      <span className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-accent-soft text-accent">
+        <Icon name="bell" className="h-4.5 w-4.5" />
+      </span>
+      <span className="flex-1 text-[13px] font-medium leading-snug text-label">{banner.text}</span>
       <button
         onClick={(e) => {
           e.preventDefault();
@@ -27,9 +31,9 @@ export default function NotificationHost() {
           dismissBanner();
         }}
         aria-label="Tutup notifikasi"
-        className="text-white/60"
+        className="text-tertiary"
       >
-        ✕
+        <Icon name="x" className="h-4 w-4" />
       </button>
     </div>
   );

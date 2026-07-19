@@ -7,18 +7,24 @@ import { getSupabase } from "./supabase";
 import { LEVEL_ORDER, type FaceKey } from "./constants";
 import { useGameStore } from "@/store/useGameStore";
 import { useUserStore, type KiraClass, type KiraUser } from "@/store/useUserStore";
-import { BASE_PATH } from "./assets";
 
-// ---------- AUTH ----------
+// ---------- AUTH (email OTP — tanpa redirect, cocok untuk GitHub Pages) ----------
 
-export async function signInWithGoogle(): Promise<void> {
+/** Kirim kode 6 digit ke email. Akun dibuat otomatis bila belum ada. */
+export async function sendEmailOtp(email: string): Promise<void> {
   const sb = getSupabase();
-  await sb.auth.signInWithOAuth({
-    provider: "google",
-    options: {
-      redirectTo: `${window.location.origin}${BASE_PATH}/auth/callback/`,
-    },
+  const { error } = await sb.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: true },
   });
+  if (error) throw error;
+}
+
+/** Verifikasi kode 6 digit → sesi aktif (onAuthStateChange menangani sisanya). */
+export async function verifyEmailOtp(email: string, token: string): Promise<void> {
+  const sb = getSupabase();
+  const { error } = await sb.auth.verifyOtp({ email, token, type: "email" });
+  if (error) throw error;
 }
 
 export async function signOut(): Promise<void> {
@@ -38,7 +44,11 @@ export function initAuth(): () => void {
       return;
     }
     const name =
-      (meta?.full_name as string) || (meta?.name as string) || email?.split("@")[0] || "Pembelajar";
+      (meta?.full_name as string) ||
+      (meta?.name as string) ||
+      useGameStore.getState().name || // nama panggilan yang diisi di halaman login
+      email?.split("@")[0] ||
+      "Pembelajar";
     const avatarUrl = (meta?.avatar_url as string) || (meta?.picture as string) || null;
     const user: KiraUser = { id: userId, email, name, avatarUrl };
     store.setUser(user);

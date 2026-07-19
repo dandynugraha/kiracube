@@ -1,38 +1,38 @@
 "use client";
 
-// Scan 6 sisi cube. Kamera + overlay grid 3x3; identifikasi tile dilakukan manual
-// (dropdown per tile) — pipeline template matching bisa dicolok belakangan di
-// lib/templateMatcher saat 54 foto template tersedia. Ada jalur cepat "pakai
-// scramble acak" untuk demo tanpa cube fisik.
-
+// Scan 6 sisi — UI kamera gelap ala native.
+// PENTING: ini Rubik KODE — hasil identifikasi ditampilkan sebagai teks kode
+// (chip monospace), warna sisi hanya titik kecil penanda asal.
+// Video selalu dirender supaya stream bisa di-attach kapan pun (fix bug kamera).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FACES, LEVEL_ORDER, type FaceKey } from "@/lib/constants";
 import { useCubeStore } from "@/store/useCubeStore";
-import AppBar from "@/components/ui/AppBar";
+import Icon from "@/components/ui/Icon";
 
 const FACE_LABEL: Record<FaceKey, string> = {
-  front: "DEPAN",
-  back: "BELAKANG",
-  right: "KANAN",
-  left: "KIRI",
-  top: "ATAS",
-  bottom: "BAWAH",
+  front: "depan",
+  back: "belakang",
+  right: "kanan",
+  left: "kiri",
+  top: "atas",
+  bottom: "bawah",
 };
 
 export default function ScanPage() {
   const router = useRouter();
   const { scan, setTile, setScanProgress, resetScan } = useCubeStore();
   const [faceIdx, setFaceIdx] = useState(0);
-  const [cameraOk, setCameraOk] = useState<boolean | null>(null);
+  const [cameraState, setCameraState] = useState<"loading" | "on" | "denied">("loading");
   const [captured, setCaptured] = useState(false);
   const [editingTile, setEditingTile] = useState<number | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
   const face = LEVEL_ORDER[faceIdx];
+  const center = FACES[face].tiles[4].text;
 
-  // Kamera
+  // Kamera: video SELALU ada di DOM; stream di-attach begitu siap.
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -45,13 +45,14 @@ export default function ScanPage() {
           return;
         }
         streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          await videoRef.current.play();
+        const video = videoRef.current;
+        if (video) {
+          video.srcObject = stream;
+          await video.play().catch(() => {});
         }
-        setCameraOk(true);
+        setCameraState("on");
       } catch {
-        setCameraOk(false);
+        if (!cancelled) setCameraState("denied");
       }
     })();
     return () => {
@@ -73,129 +74,195 @@ export default function ScanPage() {
   }, [faceIdx, router, setScanProgress]);
 
   return (
-    <main className="flex flex-1 flex-col bg-[#14121C] text-white">
-      <AppBar
-        dark
-        title="Scan Rubik-mu"
-        pill={`Sisi ${faceIdx + 1}/6`}
-        pillClass="bg-white/10 text-[#7FDBDB]"
-        onBack={() => router.push("/home")}
-      />
-
-      <div className="relative flex flex-1 flex-col items-center justify-center gap-4 overflow-hidden bg-[#1A1725] px-5">
-        {cameraOk && (
-          <video
-            ref={videoRef}
-            playsInline
-            muted
-            className="absolute inset-0 h-full w-full object-cover opacity-70"
-          />
-        )}
-
-        <div className="relative z-10 rounded-xl border border-white/15 bg-white/10 px-4 py-2 font-[family-name:var(--font-display)] text-xs font-semibold backdrop-blur">
-          📷 Arahkan ke sisi <b className="text-[#3FDBDB]">{FACE_LABEL[face]}</b> — tengahnya
-          tile {FACES[face].label}
+    <main className="flex flex-1 flex-col bg-[#0B0B0F] text-white">
+      {/* Nav */}
+      <div className="z-20 flex h-12 items-center px-2 pt-3">
+        <button
+          onClick={() => router.push("/home")}
+          aria-label="Tutup"
+          className="flex h-10 w-10 items-center justify-center text-white/80"
+        >
+          <Icon name="x" className="h-5 w-5" strokeWidth={2} />
+        </button>
+        <div className="flex-1 text-center">
+          <p className="text-[15px] font-semibold">Scan Rubik</p>
+          <p className="text-[11px] text-white/45">
+            Sisi {faceIdx + 1} dari 6 — {FACE_LABEL[face]}
+          </p>
         </div>
-
-        {/* Overlay grid 3x3: sebelum capture = bingkai; sesudah = tile hasil identifikasi */}
-        <div className="relative z-10 rounded-md outline outline-[3.5px] outline-[#3FDBDB] shadow-[0_0_26px_rgba(63,219,219,.45)]">
-          {/* bracket sudut viewfinder */}
-          <span aria-hidden className="absolute -left-3 -top-3 h-7 w-7 rounded-tl-lg border-l-4 border-t-4 border-[#3FDBDB]" />
-          <span aria-hidden className="absolute -right-3 -top-3 h-7 w-7 rounded-tr-lg border-r-4 border-t-4 border-[#3FDBDB]" />
-          <span aria-hidden className="absolute -bottom-3 -left-3 h-7 w-7 rounded-bl-lg border-b-4 border-l-4 border-[#3FDBDB]" />
-          <span aria-hidden className="absolute -bottom-3 -right-3 h-7 w-7 rounded-br-lg border-b-4 border-r-4 border-[#3FDBDB]" />
-          <div className="grid grid-cols-3">
-            {scan[face].map((home, i) => (
-              <button
-                key={i}
-                disabled={!captured || i === 4}
-                onClick={() => setEditingTile(editingTile === i ? null : i)}
-                className={`grid h-[60px] w-[60px] place-items-center border-[1.5px] border-dashed border-white/40 font-[family-name:var(--font-mono)] text-[8px] leading-none ${
-                  captured ? "border-solid" : ""
-                } ${editingTile === i ? "ring-2 ring-ungu" : ""}`}
-                style={
-                  captured
-                    ? {
-                        background: FACES[home].color,
-                        color: ["front", "back"].includes(home) ? "#333" : "#fff",
-                      }
-                    : undefined
-                }
-              >
-                {captured ? FACES[home].tiles[i].text : ""}
-              </button>
-            ))}
-          </div>
-          {!captured && (
-            <div className="animate-scanline absolute left-1 right-1 h-[3px] rounded bg-gradient-to-r from-transparent via-[#3FDBDB] to-transparent" />
-          )}
-        </div>
-
-        {/* Dropdown koreksi tile */}
-        {captured && editingTile !== null && (
-          <div className="z-20 w-full max-w-xs rounded-2xl bg-[#221E2B] p-3 shadow-xl">
-            <p className="mb-2 font-[family-name:var(--font-display)] text-xs font-bold text-white/80">
-              Tile #{editingTile + 1} berasal dari sisi:
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              {LEVEL_ORDER.map((f) => (
-                <button
-                  key={f}
-                  onClick={() => {
-                    setTile(face, editingTile, f);
-                    setEditingTile(null);
-                  }}
-                  className="rounded-lg px-2 py-1.5 font-[family-name:var(--font-display)] text-[10px] font-bold"
-                  style={{
-                    background: FACES[f].color,
-                    color: ["front", "back"].includes(f) ? "#333" : "#fff",
-                  }}
-                >
-                  {FACES[f].concept}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        <p className="z-10 max-w-[240px] text-center text-[11px] text-white/50">
-          {cameraOk === false
-            ? "Kamera tidak tersedia — pakai mode manual: tap Capture lalu koreksi tiap tile."
-            : captured
-              ? "Tap tile yang salah untuk koreksi, lalu konfirmasi."
-              : "Pastikan cahaya cukup dan 9 tile masuk bingkai."}
-        </p>
-      </div>
-
-      <div className="flex items-center justify-center gap-8 bg-[#14121C] px-6 py-5">
         <button
           onClick={() => {
             resetScan();
             setFaceIdx(0);
             setCaptured(false);
           }}
-          className="w-16 text-center font-[family-name:var(--font-display)] text-[11px] font-semibold text-white/50"
+          aria-label="Ulangi scan"
+          className="flex h-10 w-10 items-center justify-center text-white/60"
         >
-          ↺ Ulangi
+          <Icon name="refresh" className="h-5 w-5" />
+        </button>
+      </div>
+
+      {/* Progress sisi */}
+      <div className="z-20 flex justify-center gap-1.5 pb-2">
+        {LEVEL_ORDER.map((f, i) => (
+          <span
+            key={f}
+            className={`h-[3px] w-8 rounded-full ${
+              i < faceIdx ? "bg-white" : i === faceIdx ? "bg-white/80" : "bg-white/20"
+            }`}
+          />
+        ))}
+      </div>
+
+      {/* Viewport kamera */}
+      <div className="relative flex flex-1 flex-col items-center justify-center overflow-hidden">
+        <video
+          ref={videoRef}
+          playsInline
+          muted
+          autoPlay
+          className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-500 ${
+            cameraState === "on" && !captured ? "opacity-100" : "opacity-0"
+          }`}
+        />
+        {cameraState !== "on" && (
+          <div className="absolute inset-0 bg-gradient-to-b from-[#131318] to-[#0B0B0F]" />
+        )}
+        {captured && <div className="absolute inset-0 bg-[#0B0B0F]/92" />}
+
+        {/* Petunjuk */}
+        {!captured && (
+          <div className="z-10 mb-5 rounded-full bg-black/55 px-4 py-2 backdrop-blur">
+            <p className="text-[13px] font-medium">
+              Sisi {FACE_LABEL[face]} — tile tengah{" "}
+              <span className="font-[family-name:var(--font-mono)] text-[#8FE3D9]">{center}</span>
+            </p>
+          </div>
+        )}
+
+        {/* Reticle / hasil */}
+        {!captured ? (
+          <div className="relative z-10 h-[248px] w-[248px]">
+            {/* bracket sudut tipis */}
+            {[
+              "left-0 top-0 border-l-2 border-t-2 rounded-tl-xl",
+              "right-0 top-0 border-r-2 border-t-2 rounded-tr-xl",
+              "bottom-0 left-0 border-b-2 border-l-2 rounded-bl-xl",
+              "bottom-0 right-0 border-b-2 border-r-2 rounded-br-xl",
+            ].map((cls) => (
+              <span key={cls} className={`absolute h-8 w-8 border-white/90 ${cls}`} />
+            ))}
+            {/* garis grid hairline */}
+            {[1, 2].map((i) => (
+              <span key={`h${i}`} className="absolute left-3 right-3 h-px bg-white/30" style={{ top: `${(i * 100) / 3}%` }} />
+            ))}
+            {[1, 2].map((i) => (
+              <span key={`v${i}`} className="absolute bottom-3 top-3 w-px bg-white/30" style={{ left: `${(i * 100) / 3}%` }} />
+            ))}
+            <span className="animate-scanline absolute left-2 right-2 h-px bg-gradient-to-r from-transparent via-[#8FE3D9] to-transparent" />
+          </div>
+        ) : (
+          <div className="z-10 w-full max-w-[330px] px-3">
+            <p className="mb-2.5 text-center text-[13px] font-medium text-white/60">
+              Periksa hasil — ketuk tile yang salah
+            </p>
+            <div className="grid grid-cols-3 gap-1.5">
+              {scan[face].map((home, i) => (
+                <button
+                  key={i}
+                  disabled={i === 4}
+                  onClick={() => setEditingTile(editingTile === i ? null : i)}
+                  className={`flex h-[68px] flex-col items-center justify-center gap-1 rounded-xl border font-[family-name:var(--font-mono)] transition-colors ${
+                    editingTile === i
+                      ? "border-[#8FE3D9] bg-white/12"
+                      : "border-white/12 bg-white/[0.06]"
+                  } ${i === 4 ? "opacity-90" : ""}`}
+                >
+                  <span className="text-[11px] leading-none text-white">
+                    {FACES[home].tiles[i].text}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span
+                      className="h-1.5 w-1.5 rounded-full"
+                      style={{ background: FACES[home].color, outline: "1px solid rgba(255,255,255,.25)" }}
+                    />
+                    <span className="text-[8px] uppercase tracking-wide text-white/40">
+                      {FACES[home].concept}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+
+            {/* Picker koreksi: pilih sisi asal berdasarkan KODE */}
+            {editingTile !== null && (
+              <div className="mt-3 overflow-hidden rounded-2xl bg-[#17171C]">
+                <p className="px-4 pb-1 pt-3 text-[11px] font-semibold uppercase tracking-wide text-white/40">
+                  Tile #{editingTile + 1} — kode ini milik sisi:
+                </p>
+                {LEVEL_ORDER.map((f) => (
+                  <button
+                    key={f}
+                    onClick={() => {
+                      setTile(face, editingTile, f);
+                      setEditingTile(null);
+                    }}
+                    className="flex w-full items-center gap-3 border-t border-white/5 px-4 py-2.5 text-left"
+                  >
+                    <span className="h-2.5 w-2.5 rounded-full" style={{ background: FACES[f].color, outline: "1px solid rgba(255,255,255,.2)" }} />
+                    <span className="flex-1">
+                      <span className="block text-[13px] font-medium text-white">
+                        {FACES[f].label}
+                      </span>
+                      <span className="font-[family-name:var(--font-mono)] text-[10px] text-white/40">
+                        {FACES[f].tiles[editingTile].text}
+                      </span>
+                    </span>
+                    {scan[face][editingTile] === f && (
+                      <Icon name="check" className="h-4 w-4 text-[#8FE3D9]" strokeWidth={2.4} />
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {cameraState === "denied" && !captured && (
+          <p className="z-10 mt-5 max-w-[260px] text-center text-[12px] leading-relaxed text-white/50">
+            Kamera tidak tersedia atau izin ditolak. Kamu tetap bisa lanjut — ketuk
+            tombol rana lalu isi tile secara manual.
+          </p>
+        )}
+      </div>
+
+      {/* Kontrol bawah */}
+      <div className="z-20 flex items-center justify-center gap-10 px-6 pb-9 pt-4">
+        <button
+          onClick={() => router.push("/verify?demo=1")}
+          className="w-16 text-center text-[12px] font-medium text-white/55"
+        >
+          Demo
         </button>
         {!captured ? (
           <button
             onClick={() => setCaptured(true)}
-            aria-label="Capture"
-            className="grid h-16 w-16 place-items-center rounded-full border-4 border-white"
+            aria-label="Ambil gambar"
+            className="grid h-[68px] w-[68px] place-items-center rounded-full border-[3.5px] border-white active:scale-95"
           >
-            <span className="h-11 w-11 rounded-full bg-ungu shadow-[0_0_18px_rgba(201,95,201,.6)]" />
+            <span className="h-[54px] w-[54px] rounded-full bg-white transition-transform active:scale-90" />
           </button>
         ) : (
-          <button onClick={confirmFace} className="kira-btn kira-btn-teal">
-            {faceIdx + 1 >= 6 ? "Selesai — Verifikasi ✓" : "Konfirmasi ✓"}
+          <button onClick={confirmFace} className="btn btn-teal px-7">
+            {faceIdx + 1 >= 6 ? "Selesai — verifikasi" : `Lanjut sisi ${FACE_LABEL[LEVEL_ORDER[faceIdx + 1]]}`}
           </button>
         )}
         <button
-          onClick={() => router.push("/verify?demo=1")}
-          className="w-16 text-center font-[family-name:var(--font-display)] text-[11px] font-semibold text-white/50"
+          onClick={() => setCaptured(true)}
+          className="w-16 text-center text-[12px] font-medium text-white/55"
         >
-          🎲 Demo acak
+          Manual
         </button>
       </div>
     </main>

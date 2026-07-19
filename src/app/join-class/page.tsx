@@ -1,12 +1,13 @@
 "use client";
 
-// Join Kelas — kode 4 digit atau via QR guru (QR berisi link ?code=XXXX).
+// Gabung kelas — kode 4 digit (QR guru berisi link ?code=XXXX).
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { findClassByCode, joinClass, countClassMembers } from "@/lib/db";
 import { useUserStore, type KiraClass } from "@/store/useUserStore";
 import AppBar from "@/components/ui/AppBar";
+import Icon from "@/components/ui/Icon";
 
 function JoinClassInner() {
   const router = useRouter();
@@ -18,11 +19,10 @@ function JoinClassInner() {
   const [memberCount, setMemberCount] = useState(0);
   const [state, setState] = useState<"idle" | "searching" | "notfound" | "joining">("idle");
 
-  // auto-cari saat kode 4 digit lengkap
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      await Promise.resolve(); // keluar dari fase sinkron render
+      await Promise.resolve();
       if (cancelled) return;
       if (code.length !== 4) {
         setPreview(null);
@@ -51,61 +51,63 @@ function JoinClassInner() {
     if (!preview || !user) return;
     setState("joining");
     await joinClass(preview.id, user.id);
-    notify(`🎉 Bergabung ke kelas ${preview.name}!`);
+    notify(`Kamu bergabung ke kelas ${preview.name}.`);
     router.push("/home");
   };
 
   return (
     <main className="flex flex-1 flex-col bg-ground">
-      <AppBar title="📎 Join Kelas" onBack={() => router.push("/home")} />
-      <div className="flex flex-col items-center gap-4 px-6 pt-4">
+      <AppBar title="Gabung kelas" onBack={() => router.push("/home")} />
+      <div className="flex flex-col items-center gap-4 px-6 pt-3">
         {!user && (
-          <Link
-            href="/login"
-            className="w-full rounded-xl bg-warn-soft px-4 py-3 text-center text-xs font-bold text-[#8A5C00]"
-          >
-            🔐 Login dulu untuk bergabung ke kelas →
+          <Link href="/login" className="flex w-full items-center gap-2.5 rounded-xl bg-accent-soft px-4 py-3">
+            <Icon name="lock" className="h-4.5 w-4.5 flex-none text-accent" />
+            <span className="flex-1 text-[13px] font-semibold text-accent">
+              Masuk dulu untuk bergabung ke kelas
+            </span>
+            <Icon name="chevronRight" className="h-4 w-4 text-accent" />
           </Link>
         )}
-        <p className="text-sm font-semibold text-muted">Masukkan kode kelas dari gurumu</p>
+
+        <p className="text-[14px] text-secondary">Masukkan kode kelas dari gurumu</p>
         <input
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))}
           inputMode="numeric"
           placeholder="0000"
           aria-label="Kode kelas 4 digit"
-          className="w-56 rounded-2xl border-2 border-ungu bg-surface py-4 text-center font-[family-name:var(--font-display)] text-4xl font-extrabold tracking-[0.5em] text-ink outline-none placeholder:text-line"
+          className="card w-52 py-4 text-center font-[family-name:var(--font-mono)] text-[32px] font-medium tracking-[0.4em] outline-none placeholder:text-[#D8D8DC]"
         />
-        <p className="text-[11px] text-muted">
-          atau scan QR dari guru — QR-nya otomatis membuka halaman ini 📷
+        <p className="flex items-center gap-1.5 text-[12px] text-tertiary">
+          <Icon name="qr" className="h-4 w-4" />
+          QR dari guru otomatis membuka halaman ini
         </p>
 
-        {state === "searching" && <p className="text-xs font-bold text-muted">Mencari kelas…</p>}
+        {state === "searching" && <p className="text-[13px] text-secondary">Mencari kelas…</p>}
         {state === "notfound" && (
-          <p className="rounded-xl bg-[#FCE9EA] px-4 py-2 text-xs font-bold text-[#B03540]">
-            Kelas dengan kode {code} tidak ditemukan 😕
+          <p className="rounded-xl bg-red-soft px-4 py-2.5 text-[13px] font-medium text-red">
+            Kelas dengan kode {code} tidak ditemukan.
           </p>
         )}
 
         {preview && (
-          <div className="kira-card w-full border-teal p-4">
-            <p className="text-[11px] font-semibold text-muted">Bergabung ke kelas:</p>
-            <p className="font-[family-name:var(--font-display)] text-lg font-bold text-ink">
-              📚 {preview.name}
+          <div className="card w-full p-4">
+            <p className="text-[12px] text-secondary">Bergabung ke kelas</p>
+            <p className="mt-0.5 text-[18px] font-bold text-label">{preview.name}</p>
+            <p className="text-[13px] text-secondary">
+              {preview.teacherName}
+              {preview.school && ` · ${preview.school}`}
             </p>
-            <p className="text-xs font-semibold text-muted">
-              👨‍🏫 {preview.teacherName}
-              {preview.school && ` · 🏫 ${preview.school}`}
-            </p>
-            <p className="mt-1 text-[11px] font-semibold text-teal-deep">
-              👥 {memberCount} siswa sudah bergabung
+            <p className="mt-1.5 flex items-center gap-1.5 text-[12px] font-medium text-teal">
+              <Icon name="users" className="h-4 w-4" />
+              {memberCount} siswa sudah bergabung
             </p>
             <button
               onClick={join}
               disabled={!user || state === "joining"}
-              className="kira-btn kira-btn-teal mt-3 w-full"
+              className="btn btn-teal mt-3.5 w-full"
             >
-              {state === "joining" ? "Bergabung…" : "Gabung ✓"}
+              {state === "joining" ? "Bergabung…" : "Gabung"}
             </button>
           </div>
         )}

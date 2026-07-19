@@ -1,42 +1,40 @@
 "use client";
 
-// Solve Guide — 3D cube + langkah demi langkah dari solver Kociemba.
-// Level system: saat sisi target level aktif jadi seragam (atau cube full solved),
-// tampilkan perayaan + buka Learn/Quiz sisi tersebut.
-
+// Solve Guide — 3D cube + langkah Kociemba + timer. Gaya iOS, tanpa emoji.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import {
-  FACES,
-  LEVEL_ORDER,
-  MOVE_LABELS,
-  type FaceKey,
-} from "@/lib/constants";
-import {
-  initSolver,
-  solveFacelets,
-  applyMove,
-  completedFaces,
-  randomScramble,
-} from "@/lib/solver";
+import { FACES, LEVEL_ORDER, MOVE_LABELS, type FaceKey } from "@/lib/constants";
+import { initSolver, solveFacelets, applyMove, completedFaces, randomScramble } from "@/lib/solver";
 import { useGameStore, unlockedLevel } from "@/store/useGameStore";
 import { pushFaceProgress } from "@/lib/db";
 import AppBar from "@/components/ui/AppBar";
 import ProgressBar from "@/components/ui/ProgressBar";
 import Confetti from "@/components/ui/Confetti";
+import Icon from "@/components/ui/Icon";
 
 const Cube3D = dynamic(() => import("@/components/cube/Cube3D"), {
   ssr: false,
   loading: () => (
-    <div className="grid h-[300px] place-items-center text-sm text-muted">
+    <div className="grid h-[290px] place-items-center text-[13px] text-white/50">
       Memuat cube 3D…
     </div>
   ),
 });
 
 type Phase = "loading" | "solving" | "ready" | "animating" | "celebrate" | "alreadySolved";
+
+const fmt = (s: number) =>
+  `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+
+const CHEERS = [
+  "Pelan-pelan — yang penting arah putarnya benar.",
+  "Bagus, lanjutkan ritmenya.",
+  "Tanganmu mulai terbiasa. Terus.",
+  "Sedikit lagi menuju sisi berikutnya.",
+  "Fokus di sisi yang diputar, sisanya ikut beres.",
+];
 
 export default function SolvePage() {
   const router = useRouter();
@@ -55,7 +53,6 @@ export default function SolvePage() {
   const startTimeRef = useRef<number | null>(null);
   const [elapsed, setElapsed] = useState(0);
 
-  // Timer solve (untuk statistik + badge Speed Demon)
   useEffect(() => {
     const t = setInterval(() => {
       if (startTimeRef.current)
@@ -64,7 +61,6 @@ export default function SolvePage() {
     return () => clearInterval(t);
   }, []);
 
-  // Ambil state dari verify; kalau tidak ada, scramble demo.
   useEffect(() => {
     (async () => {
       let f = sessionStorage.getItem("kira-facelets");
@@ -84,9 +80,7 @@ export default function SolvePage() {
   }, []);
 
   const currentMove = solution[stepIndex] ?? null;
-  const progress = solution.length
-    ? Math.round((stepIndex / solution.length) * 100)
-    : 100;
+  const progress = solution.length ? Math.round((stepIndex / solution.length) * 100) : 100;
 
   const doStep = useCallback(() => {
     if (!currentMove || phase !== "ready") return;
@@ -104,9 +98,7 @@ export default function SolvePage() {
 
     const done = completedFaces(next);
     const isFullySolved = done.length === 6;
-    const targetJustDone =
-      done.includes(targetFace) && !celebratedRef.current.has(targetFace);
-
+    const targetJustDone = done.includes(targetFace) && !celebratedRef.current.has(targetFace);
     const seconds = startTimeRef.current
       ? Math.floor((Date.now() - startTimeRef.current) / 1000)
       : undefined;
@@ -121,7 +113,6 @@ export default function SolvePage() {
     } else {
       setPhase(newIndex >= solution.length ? "celebrate" : "ready");
       if (newIndex >= solution.length) {
-        // solusi habis = cube solved penuh
         markSolved(targetFace, seconds);
         pushFaceProgress(targetFace);
         setCelebrateFace(targetFace);
@@ -133,13 +124,11 @@ export default function SolvePage() {
   const skipToSolved = useCallback(async () => {
     if (!facelets) return;
     let f = facelets;
-    for (let i = stepIndex; i < solution.length; i++) {
-      f = await applyMove(f, solution[i]);
-    }
+    for (let i = stepIndex; i < solution.length; i++) f = await applyMove(f, solution[i]);
     setFacelets(f);
     setStepIndex(solution.length);
     celebratedRef.current.add(targetFace);
-    markSolved(targetFace); // tanpa waktu — skip tidak dihitung Speed Demon
+    markSolved(targetFace);
     pushFaceProgress(targetFace);
     setCelebrateFace(targetFace);
     setFullSolved(true);
@@ -148,27 +137,21 @@ export default function SolvePage() {
 
   const faceData = celebrateFace ? FACES[celebrateFace] : null;
   const moveLabel = currentMove ? MOVE_LABELS[currentMove] ?? currentMove : "";
-  const encouragements = useMemo(
-    () => [
-      "Kamu pasti bisa! 💪",
-      "Pelan-pelan, yang penting paham arah putarnya.",
-      "Mantap, terus lanjut!",
-      "Sedikit lagi — jangan menyerah!",
-      "Keren! Tanganmu makin terlatih.",
-    ],
-    []
-  );
+  const cheers = useMemo(() => CHEERS, []);
 
   return (
     <main className="flex flex-1 flex-col bg-ground">
       <AppBar
-        title={`Solve — Level ${Math.min(level, 6)}`}
-        pill={`⏱ ${String(Math.floor(elapsed / 60)).padStart(2, "0")}:${String(elapsed % 60).padStart(2, "0")}`}
-        pillClass="bg-teal-soft text-teal-deep"
+        title={`Solve · Level ${Math.min(level, 6)}`}
+        right={
+          <span className="tag bg-fillgray font-[family-name:var(--font-mono)] text-secondary">
+            {fmt(elapsed)}
+          </span>
+        }
         onBack={() => router.push("/home")}
       />
 
-      <div className="px-4 pb-1">
+      <div className="px-5 pb-1">
         <ProgressBar
           value={progress}
           label={
@@ -181,104 +164,82 @@ export default function SolvePage() {
       </div>
 
       <div className="flex flex-1 flex-col justify-center px-4">
-        {/* Panggung gelap supaya cube-nya pop */}
-        <div
-          className="relative overflow-hidden rounded-[28px] shadow-[0_16px_34px_rgba(38,26,64,.35)]"
-          style={{ background: "linear-gradient(160deg, #1D1A26 0%, #274482 100%)" }}
-        >
+        <div className="overflow-hidden rounded-[24px] bg-[#17171C] shadow-[0_14px_36px_rgba(16,16,20,0.3)]">
           {facelets ? (
-            <Cube3D
-              facelets={facelets}
-              animMove={animMove}
-              onAnimDone={onAnimDone}
-              height={290}
-            />
+            <Cube3D facelets={facelets} animMove={animMove} onAnimDone={onAnimDone} height={280} />
           ) : (
-            <div className="grid h-[290px] place-items-center text-sm text-white/60">
+            <div className="grid h-[280px] place-items-center text-[13px] text-white/50">
               Menyiapkan cube…
             </div>
           )}
-          <p className="pb-2 text-center text-[10px] text-white/55">
-            🌀 geser untuk memutar tampilan
+          <p className="pb-2.5 text-center text-[11px] text-white/40">
+            geser untuk memutar tampilan
           </p>
         </div>
       </div>
 
-      <div className="px-4 pb-5 pt-2">
+      <div className="px-4 pb-6 pt-3">
         {phase === "loading" || phase === "solving" ? (
-          <div className="kira-card p-4 text-center">
-            <p className="font-[family-name:var(--font-display)] text-sm font-bold text-ink">
-              {phase === "loading" ? "Menyiapkan cube…" : "🧠 Menghitung solusi terbaik…"}
+          <div className="card p-4 text-center">
+            <p className="text-[15px] font-semibold text-label">
+              {phase === "loading" ? "Menyiapkan cube…" : "Menghitung solusi terbaik…"}
             </p>
-            <p className="mt-1 text-xs text-muted">
+            <p className="mt-1 text-[12px] text-secondary">
               Solver Kociemba butuh beberapa detik saat pertama kali.
             </p>
           </div>
         ) : phase === "alreadySolved" ? (
-          <div className="kira-card p-4 text-center">
-            <p className="text-2xl">🎉</p>
-            <p className="font-[family-name:var(--font-display)] text-sm font-bold">
-              Cube-mu sudah tersusun sempurna!
-            </p>
-            <Link href="/scan" className="kira-btn kira-btn-teal mt-3 w-full">
-              Scan ulang / acak dulu
+          <div className="card flex flex-col items-center gap-2 p-5 text-center">
+            <Icon name="check" className="h-8 w-8 text-green" strokeWidth={2.4} />
+            <p className="text-[15px] font-semibold">Cube-mu sudah tersusun sempurna.</p>
+            <Link href="/scan" className="btn btn-teal mt-1 w-full">
+              Scan ulang atau acak dulu
             </Link>
           </div>
         ) : phase === "celebrate" && faceData && celebrateFace ? (
           <>
             <Confetti />
-            <div className="kira-card border-teal p-4 text-center">
-              <p className="text-3xl">🎉</p>
-              <h2 className="mt-1 text-lg font-extrabold text-ink">
-                {fullSolved
-                  ? "Seluruh cube tersusun — luar biasa!"
-                  : `Sisi ${faceData.label} selesai!`}
+            <div className="card flex flex-col items-center p-5 text-center">
+              <span className="grid h-14 w-14 place-items-center rounded-full bg-green-soft text-green">
+                <Icon name="check" className="h-7 w-7" strokeWidth={2.6} />
+              </span>
+              <h2 className="mt-3 text-[20px] font-bold tracking-tight text-label">
+                {fullSolved ? "Seluruh cube tersusun" : `Sisi ${faceData.label} selesai`}
               </h2>
-              <p className="mt-1 text-xs text-muted">
-                Konsep <b>{faceData.label}</b> sekarang terbuka. Pelajari lalu taklukkan
-                quiz-nya untuk membuka level berikutnya!
+              <p className="mt-1 text-[13px] leading-snug text-secondary">
+                Waktu {fmt(elapsed)}. Konsep {faceData.label} sekarang terbuka — pelajari,
+                lalu taklukkan quiznya untuk membuka level berikutnya.
               </p>
-              <div className="mt-3 flex gap-2">
-                <Link href={`/learn/${celebrateFace}`} className="kira-btn kira-btn-ungu flex-1">
-                  Pelajari Konsepnya →
-                </Link>
-              </div>
+              <Link href={`/learn/${celebrateFace}`} className="btn btn-primary mt-4 w-full">
+                Pelajari konsepnya
+              </Link>
               {!fullSolved && stepIndex < solution.length && (
-                <button
-                  onClick={() => setPhase("ready")}
-                  className="mt-2 w-full text-center font-[family-name:var(--font-display)] text-xs font-semibold text-muted"
-                >
-                  atau lanjut solve sisi berikutnya ↓
+                <button onClick={() => setPhase("ready")} className="mt-2 text-[13px] font-medium text-secondary">
+                  atau lanjut solve sisi berikutnya
                 </button>
               )}
             </div>
           </>
         ) : (
-          <div className="kira-card p-4">
-            <span className="font-[family-name:var(--font-display)] text-[10px] font-bold tracking-[0.14em] text-teal">
-              LANGKAH {stepIndex + 1} · PUTAR
-            </span>
-            <div className="mt-1.5 flex items-center gap-3">
-              <span className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-ungu-soft font-[family-name:var(--font-display)] text-xl font-extrabold text-ungu">
+          <div className="card p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-teal">
+              Langkah {stepIndex + 1} · putar
+            </p>
+            <div className="mt-2 flex items-center gap-3.5">
+              <span className="grid h-12 w-12 flex-none place-items-center rounded-xl bg-accent-soft font-[family-name:var(--font-mono)] text-[19px] font-bold text-accent">
                 {currentMove}
               </span>
-              <p className="font-[family-name:var(--font-display)] text-sm font-bold leading-snug text-ink">
-                {moveLabel}
-              </p>
+              <p className="text-[15px] font-semibold leading-snug text-label">{moveLabel}</p>
             </div>
-            <div className="mt-2 rounded-lg bg-teal-soft px-3 py-1.5 text-[11px] font-bold text-teal-deep">
-              {encouragements[stepIndex % encouragements.length]}
-            </div>
-            <div className="mt-3 flex gap-2">
-              <button onClick={skipToSolved} className="kira-btn kira-btn-ghost flex-1 text-xs">
-                ⏭ Langsung solved
+            <p className="mt-2.5 rounded-lg bg-teal-soft px-3 py-2 text-[12px] font-medium text-teal">
+              {cheers[stepIndex % cheers.length]}
+            </p>
+            <div className="mt-3.5 flex gap-2">
+              <button onClick={skipToSolved} className="btn btn-secondary flex-1 text-[14px]">
+                Langsung solved
               </button>
-              <button
-                onClick={doStep}
-                disabled={phase !== "ready"}
-                className="kira-btn kira-btn-teal flex-[2]"
-              >
-                Sudah kuputar ✓
+              <button onClick={doStep} disabled={phase !== "ready"} className="btn btn-teal flex-[2]">
+                Sudah kuputar
               </button>
             </div>
           </div>

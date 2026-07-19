@@ -26,7 +26,7 @@ export default function AppProviders({ children }: { children: React.ReactNode }
           if (b)
             useUserStore
               .getState()
-              .notify(`🏅 Badge unlocked: ${b.emoji} ${b.name}!`, "/achievements");
+              .notify(`Badge terbuka: ${b.name}`, "/achievements");
         }
         pushStats();
       }
@@ -45,7 +45,7 @@ export default function AppProviders({ children }: { children: React.ReactNode }
           if (!notifiedAssignments.current.has(key)) {
             notifiedAssignments.current.add(key);
             s.notify(
-              `📢 ${c.teacherName} assign: kerjakan Level ${c.assignedLevel}!`,
+              `${c.teacherName} memberi tugas: kerjakan Level ${c.assignedLevel}.`,
               "/solve"
             );
           }

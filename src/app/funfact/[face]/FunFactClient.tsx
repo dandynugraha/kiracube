@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { FACES, FUN_FACTS, LEVEL_ORDER, type FaceKey } from "@/lib/constants";
 import { useGameStore } from "@/store/useGameStore";
 import AppBar from "@/components/ui/AppBar";
+import Icon from "@/components/ui/Icon";
 
 export default function FunFactClient({ face }: { face: FaceKey }) {
   const router = useRouter();
@@ -14,57 +15,52 @@ export default function FunFactClient({ face }: { face: FaceKey }) {
   const level = LEVEL_ORDER.indexOf(face) + 1;
   const markFunfactRead = useGameStore((s) => s.markFunfactRead);
 
-  // Badge Explorer: tandai fun fact ini sudah dibaca
   useEffect(() => {
-    markFunfactRead(face);
+    markFunfactRead(face); // badge Explorer
   }, [face, markFunfactRead]);
 
   return (
-    <main className="flex flex-1 flex-col bg-ground pb-5">
+    <main className="flex flex-1 flex-col bg-ground pb-6">
       <AppBar
-        title={`Fun Fact — ${data.label}`}
-        pill={`Level ${level}`}
-        pillClass="bg-teal-soft text-teal-deep"
+        title={`Fun fact · ${data.label}`}
         onBack={() => router.push(`/playground?face=${face}`)}
       />
 
       <div className="flex flex-1 flex-col gap-3 px-4">
-        <div
-          className="flex flex-col gap-1.5 rounded-3xl p-4 text-white"
-          style={{ background: "linear-gradient(140deg, #800080, #4B2470)" }}
-        >
-          <span className="font-[family-name:var(--font-display)] text-xs font-extrabold tracking-wide text-[#E2A3E2]">
-            💡 TAU NGGAK?
-          </span>
-          <p className="text-sm font-bold leading-relaxed">{ff.fact}</p>
+        {/* Fakta utama */}
+        <div className="overflow-hidden rounded-2xl bg-[#17171C] p-5 text-white">
+          <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-[#C9A0CF]">
+            <Icon name="sparkle" className="h-4 w-4" />
+            Tahukah kamu?
+          </p>
+          <p className="mt-2 text-[17px] font-semibold leading-relaxed">{ff.fact}</p>
         </div>
 
-        <div className="kira-card flex flex-col gap-2.5 p-4">
-          <span className="font-[family-name:var(--font-display)] text-xs font-extrabold tracking-wide text-teal-deep">
-            🌍 DI DUNIA NYATA
-          </span>
+        {/* Dunia nyata */}
+        <div className="card">
+          <p className="px-4 pb-1 pt-3.5 text-[11px] font-semibold uppercase tracking-wide text-teal">
+            Dipakai di dunia nyata
+          </p>
           {ff.useCases.map((uc, i) => (
-            <div key={i} className="flex items-center gap-2.5">
-              <span className="grid h-8 w-8 flex-none place-items-center rounded-xl bg-teal-soft text-sm">
-                {uc.emoji}
+            <div key={i} className="list-row">
+              <span className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-teal-soft text-teal">
+                <Icon name="code" className="h-4.5 w-4.5" />
               </span>
-              <span className="text-xs font-semibold text-ink">{uc.text}</span>
+              <span className="text-[13.5px] font-medium leading-snug text-label">{uc.text}</span>
             </div>
           ))}
         </div>
 
-        {/* Placeholder video — link YouTube diisi nanti */}
-        <div className="grid place-items-center gap-1 rounded-3xl border-2 border-dashed border-line bg-surface py-6 text-center">
-          <span className="text-2xl">🎥</span>
-          <span className="font-[family-name:var(--font-display)] text-xs font-bold text-muted">
-            Video penjelasan segera hadir
-          </span>
+        {/* Placeholder video */}
+        <div className="flex items-center justify-center gap-2.5 rounded-2xl border border-dashed border-[#D1D1D6] py-5 text-secondary">
+          <Icon name="play" className="h-5 w-5" />
+          <span className="text-[13px] font-medium">Video penjelasan segera hadir</span>
         </div>
       </div>
 
       <div className="px-4 pt-3">
-        <Link href={`/quiz/${level}`} className="kira-btn kira-btn-ungu w-full">
-          Mulai Quiz →
+        <Link href={`/quiz/${level}`} className="btn btn-primary w-full">
+          Mulai quiz
         </Link>
       </div>
     </main>
