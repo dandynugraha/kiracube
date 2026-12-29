@@ -54,7 +54,7 @@ First Solve 🎯 · Speed Demon ⚡ · Perfect Score 💯 · Full Stack 🌟 · 
 
 ## 🎨 Design System
 
-Palet dari logo tim: **Ungu `#800080`** (aksi), **Teal `#008080`** (progres), **Navy `#274482`**, Olive `#555548`. Font: Baloo 2 / Nunito / JetBrains Mono. Token di `src/app/globals.css`. Referensi desain: Figma file *perweban* → page **KIRA — UI (Claude)** (18 layar).
+Palet dari logo tim: **Ungu `#800080`** (aksi), **Teal `#008080`** (progres), **Navy `#274482`**, Olive `#555548`. Font: Baloo 2 / Nunito / JetBrains Mono. Token di `src/app/globals.css`. Referensi desain: Figma file *perweban* → page **KIRA — UI** (18 layar).
 
 ## ☁️ Deploy GitHub Pages
 
